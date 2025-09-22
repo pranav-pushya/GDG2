@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Roundtable Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #8A2BE2, #00BFFF, #32CD32);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+        .main-card {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+        }
+        .form-input {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            transition: all 0.2s ease-in-out;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
+        }
+        .sim-button {
+            background-image: linear-gradient(to right, #8e44ad 0%, #3498db 51%, #2ecc71 100%);
+            background-size: 200% auto; /* Makes the gradient 2x the button width */
+            background-position: left center; /* Start on the left side (purple/blue) */
+            transition: background-position 0.5s ease; /* Animate the position change */
+        }
+        .sim-button:hover {
+            background-position: right center; /* On hover, slide to the right (blue/green) */
+        }
+        .loader {
+            border: 4px solid #30363d;
+            border-top: 4px solid #58a6ff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #161b22; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #58a6ff; }
+        
+        /* Chat Bubble Styles */
+        .chat-container {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .chat-bubble {
+            max-width: 80%;
+            background-color: #21262d;
+            border-radius: 12px;
+            padding: 10px 15px;
+        }
+        .chat-start .chat-bubble { border-bottom-left-radius: 3px; }
+        .chat-end .chat-bubble { border-bottom-right-radius: 3px; background-color: #0a3d70; }
+        .persona-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 2px solid #30363d;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="app" class="min-h-screen flex flex-col items-center justify-center p-4">
+        
+        <header class="text-center mb-6">
+            <h1 class="text-5xl md:text-6xl font-bold gradient-text">AI Roundtable Simulator</h1>
+            <p class="mt-2 text-lg text-gray-400">Explore the infinite "what ifs" of any innovation.</p>
+        </header>
+
+        <main class="w-full max-w-2xl">
+            <div class="main-card rounded-lg p-6 md:p-8 shadow-2xl">
+                <div class="space-y-6">
+                    <div>
+                        <label for="apiKeyInput" class="block text-sm font-medium text-gray-300 mb-2">Your Gemini API Key</label>
+                        <input id="apiKeyInput" type="password" placeholder="Enter your Google Gemini API key" class="w-full form-input rounded-md py-2 px-4 text-white">
+                        <p class="text-xs text-gray-500 mt-2">Your key is used only for this session and is not stored. Get one from Google AI Studio.</p>
+                    </div>
+                    <div>
+                        <label for="conceptInput" class="block text-sm font-medium text-gray-300 mb-2">Enter an Innovative Concept</label>
+                        <textarea id="conceptInput" rows="3" placeholder="e.g., A technology that lets us record and replay our dreams..." class="w-full form-input rounded-md py-2 px-4 text-white resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <button id="generateBtn" class="w-full text-white font-bold py-3 px-6 rounded-md sim-button flex items-center justify-center space-x-2">
+                        <span class="text-xl">✨</span>
+                        <span>Simulate the Discussion</span>
+                    </button>
+                </div>
+                
+                <div class="my-8 border-t border-gray-700"></div>
+
+                <div id="discussion-area">
+                     <div id="placeholder" class="text-center text-gray-500 border-2 border-dashed border-gray-700 rounded-lg p-8">
+                        <p class="font-medium">Ready to explore the future?</p>
+                        <p class="text-sm">Enter a concept and your simulated discussion will appear here.</p>
+                    </div>
+                    <div id="discussion-container" class="space-y-6">
+                        </div>
+                </div>
+
+                 <div id="error-message" class="hidden mt-6 bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg" role="alert">
+                    <strong class="font-bold">Error:</strong>
+                    <span id="error-text">Something went wrong.</span>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="text-center mt-8 text-gray-600 text-sm">
+            <p>Powered by Google Gemini</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const conceptInput = document.getElementById('conceptInput');
+            const generateBtn = document.getElementById('generateBtn');
+            const discussionContainer = document.getElementById('discussion-container');
+            const placeholder = document.getElementById('placeholder');
+            const errorMessage = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+
+            // --- Persona Definitions ---
+            const personas = {
+                "Ethicist": { icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-.778.099-1.533.284-2.253m0 0A17.919 17.919 0 0012 7.5c3.162 0 6.133.815 8.716 2.247" /></svg>`, title: 'The Ethicist', color: '#fb7185' },
+                "Technologist": { icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>`, title: 'The Technologist', color: '#38bdf8' },
+                "Economist": { icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>`, title: 'The Economist', color: '#34d399' },
+                "Sociologist": { icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`, title: 'The Sociologist', color: '#fbbf24' },
+                "Futurist": { icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`, title: 'The Futurist', color: '#c084fc' }
+            };
+            
+            // For chat alignment
+            const personaAlignment = {
+                "Ethicist": "start", "Sociologist": "start", "Futurist": "start",
+                "Technologist": "end", "Economist": "end"
+            };
+
+            // --- Event Listeners ---
+            generateBtn.addEventListener('click', generateDiscussion);
+            conceptInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault(); // Prevents new line on Enter
+                    generateDiscussion();
+                }
+            });
+
+            // --- Core Functions ---
+            async function generateDiscussion() {
+                const apiKey = apiKeyInput.value.trim();
+                const concept = conceptInput.value.trim();
+
+                if (!apiKey) {
+                    showError("Please enter your Gemini API key.");
+                    return;
+                }
+                if (!concept) {
+                    showError("Please enter a concept to discuss.");
+                    return;
+                }
+
+                setLoadingState(true);
+                try {
+                    const systemPrompt = `You are a sophisticated AI moderator for a roundtable discussion. Your task is to generate a debate between five expert personas: an Ethicist, a Technologist, an Economist, a Sociologist, and a Futurist. The discussion should be about the potential impacts of a new technology or research breakthrough provided by the user. Each persona must offer a distinct, insightful, and sometimes conflicting perspective. The conversation should flow naturally, with personas reacting to each other's points. Ensure the output is a JSON array of objects, where each object contains 'persona' (one of "Ethicist", "Technologist", "Economist", "Sociologist", "Futurist") and 'statement' keys. The discussion should have at least 10 conversational turns.`;
+                    const userQuery = `The innovation to discuss is: "${concept}"`;
+
+                    const payload = {
+                        contents: [{ parts: [{ text: userQuery }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { persona: { type: "STRING" }, statement: { type: "STRING" } }, required: ["persona", "statement"] } }
+                        }
+                    };
+
+                    const discussion = await callGeminiAPI(payload, apiKey);
+                    renderDiscussion(discussion);
+
+                } catch (error) {
+                    console.error('Error generating discussion:', error);
+                    showError(error.message || 'Failed to generate discussion.');
+                } finally {
+                    setLoadingState(false);
+                }
+            }
+
+            async function callGeminiAPI(payload, apiKey) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Request Failed: ${errorBody.error?.message || response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    return JSON.parse(result.candidates[0].content.parts[0].text);
+                } else {
+                    if (result.promptFeedback?.blockReason) {
+                        throw new Error(`Request blocked by API: ${result.promptFeedback.blockReason}.`);
+                    }
+                    throw new Error("Invalid response structure from the API.");
+                }
+            }
+
+            // --- UI Functions ---
+            function renderDiscussion(discussion) {
+                placeholder.classList.add('hidden');
+                discussionContainer.innerHTML = ''; // Clear previous discussion
+                discussion.forEach((turn, index) => {
+                    const personaInfo = personas[turn.persona] || { icon: '?', title: 'Unknown', color: '#9ca3af'};
+                    const alignment = personaAlignment[turn.persona] || 'start';
+
+                    const chatElement = document.createElement('div');
+                    chatElement.className = `flex items-end gap-3 ${alignment === 'start' ? 'justify-start' : 'justify-end'} fade-in`;
+                    chatElement.style.animationDelay = `${index * 150}ms`;
+
+                    const avatar = `<div class="persona-avatar" style="background-color: ${personaInfo.color}20; border-color: ${personaInfo.color}80;">${personaInfo.icon}</div>`;
+                    
+                    const bubble = `
+                        <div class="chat-bubble">
+                            <p class="font-bold text-sm" style="color: ${personaInfo.color};">${personaInfo.title}</p>
+                            <p class="text-gray-300 mt-1">${turn.statement.replace(/\n/g, '<br>')}</p>
+                        </div>`;
+
+                    if (alignment === 'start') {
+                        chatElement.innerHTML = avatar + bubble;
+                    } else {
+                        chatElement.innerHTML = bubble + avatar;
+                    }
+                    
+                    discussionContainer.appendChild(chatElement);
+                });
+
+                // Scroll to the bottom of the chat
+                discussionContainer.parentElement.scrollTop = discussionContainer.parentElement.scrollHeight;
+            }
+
+            function setLoadingState(isLoading) {
+                generateBtn.disabled = isLoading;
+                hideError();
+                if (isLoading) {
+                    placeholder.classList.add('hidden');
+                    discussionContainer.innerHTML = `<div class="flex justify-center p-10"><div class="loader"></div></div>`;
+                    generateBtn.innerHTML = `<span>🧠 Simulating...</span>`;
+                } else {
+                    generateBtn.innerHTML = `<span class="text-xl">✨</span><span>Simulate the Discussion</span>`;
+                }
+            }
+
+            function showError(message) {
+                discussionContainer.innerHTML = '';
+                placeholder.classList.remove('hidden');
+                errorText.textContent = message;
+                errorMessage.classList.remove('hidden');
+            }
+
+            function hideError() {
+                errorMessage.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
